@@ -552,7 +552,11 @@ for (const engine of ["auto", "sql.js"] as const) {
 
 suite("database: page and wiring", () => {
   test("renders a CSP-locked shell whose script parses", () => {
-    const html = renderDatabasePage({ cspSource: "vscode-resource:", scriptUri: "vscode-resource:/media/db-client.js", codiconsUri: "vscode-resource:/codicon.css", platform: "darwin" });
+    const logoUri = "vscode-resource:/media/database-studio-logo.png";
+    const html = renderDatabasePage({ cspSource: "vscode-resource:", scriptUri: "vscode-resource:/media/db-client.js", codiconsUri: "vscode-resource:/codicon.css", platform: "darwin", studioLogoUri: logoUri });
+    assert.ok(html.includes("img-src vscode-resource:;"));
+    assert.ok(html.includes(`data-studio-logo="${logoUri}"`));
+    assert.ok(fs.statSync(path.join(ROOT, "media", "database-studio-logo.png")).isFile());
     const nonce = /script-src 'nonce-([A-Za-z0-9]+)'/.exec(html)?.[1];
     assert.ok(nonce, "scripts need a nonce");
     assert.ok(html.includes(`<script nonce="${nonce}" src=`));

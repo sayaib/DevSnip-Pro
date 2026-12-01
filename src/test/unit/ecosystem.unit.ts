@@ -2,6 +2,7 @@ import * as assert from "assert";
 import * as fs from "fs";
 import * as path from "path";
 import * as vscode from "vscode";
+import { apiClientMarkup } from "../../commands/api-client-webview";
 import { ECOSYSTEM_COMMAND, openProductPage } from "../../ecosystem/command";
 import { platformMark, platformMarks } from "../../ecosystem/marks";
 import { cardOrder, renderEcosystemPage } from "../../ecosystem/page";
@@ -23,7 +24,8 @@ const OFFICIAL_HOSTS: Record<string, string> = {
   vscode: "marketplace.visualstudio.com",
   jetbrains: "plugins.jetbrains.com",
   chrome: "chromewebstore.google.com",
-  studio: "apps.microsoft.com"
+  studio: "apps.microsoft.com",
+  "api-studio": "apps.microsoft.com"
 };
 
 function page(options: Partial<Parameters<typeof renderEcosystemPage>[0]> = {}): string {
@@ -44,11 +46,23 @@ suite("DevSnip Pro ecosystem", () => {
     assert.deepStrictEqual(ECOSYSTEM_PRODUCTS.filter(p => p.current).map(p => p.id), ["vscode"]);
   });
 
+  test("links to the standalone API Studio from the request workspace", () => {
+    const studio = findProduct("api-studio")!;
+    assert.strictEqual(studio.url, "https://apps.microsoft.com/detail/9p85d58scbv1");
+    const html = apiClientMarkup("vscode-webview://test/api-studio-logo.png");
+    const requestView = html.split('id="view-request"')[1].split("</section>")[0];
+    const card = requestView.match(/<aside class="api-studio-card"[\s\S]*?<\/aside>/)?.[0];
+    assert.ok(requestView.indexOf('id="apiStudioOffer"') < requestView.indexOf('id="responseState"'));
+    assert.ok(card?.includes('src="vscode-webview://test/api-studio-logo.png"'));
+    assert.ok(fs.statSync(path.join(ROOT, "media", "api-studio-logo.png")).isFile());
+    assert.ok(card?.includes(`href="${studio.url}" aria-label="View ${studio.name} on Microsoft Store"`));
+  });
+
   test("suggests the app that fits what the user is working on", () => {
     assert.strictEqual(productForSection("database")?.id, "studio");
     assert.strictEqual(productForSection("spreadsheets")?.id, "studio");
     assert.strictEqual(productForSection("frontend")?.id, "chrome");
-    assert.strictEqual(productForSection("api")?.id, "jetbrains");
+    assert.strictEqual(productForSection("api")?.id, "api-studio");
     assert.strictEqual(productForSection("git"), undefined);
     assert.strictEqual(resolveFocus("studio")?.id, "studio");
     assert.strictEqual(resolveFocus("database")?.id, "studio");

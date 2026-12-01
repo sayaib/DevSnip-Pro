@@ -971,6 +971,7 @@ export function apiTest(context: vscode.ExtensionContext, services: ApiClientSer
         return;
       }
 
+      const mediaRoot = vscode.Uri.joinPath(context.extensionUri, "media");
       const panel = vscode.window.createWebviewPanel(
         "apiTester",
         "REST API Client",
@@ -978,14 +979,18 @@ export function apiTest(context: vscode.ExtensionContext, services: ApiClientSer
         {
           enableScripts: true,
           retainContextWhenHidden: true,
-          localResourceRoots: []
+          localResourceRoots: [mediaRoot]
         }
       );
 
       activePanel = panel;
       const iconPath = path.resolve(context.extensionPath, "logo.png");
       panel.iconPath = vscode.Uri.file(iconPath);
-      setWebviewHtml(panel.webview, getWebviewContent(apiTester.getHistory(), services.access.check("websocket-client").allowed));
+      const logo = {
+        uri: panel.webview.asWebviewUri(vscode.Uri.joinPath(mediaRoot, "api-studio-logo.png")).toString(),
+        cspSource: panel.webview.cspSource
+      };
+      setWebviewHtml(panel.webview, getWebviewContent(apiTester.getHistory(), services.access.check("websocket-client").allowed, logo));
       const post = (message: unknown) => safePostMessage(panel, message);
 
       // Everything the Free/Premium feature system needs. `sendHttp` reuses the
@@ -1007,7 +1012,7 @@ export function apiTest(context: vscode.ExtensionContext, services: ApiClientSer
           // The WebSocket allowance is baked into the document's CSP, so the
           // page has to be rebuilt when affordability crosses that threshold.
           webSocketsAllowed = nowAllowed;
-          setWebviewHtml(panel.webview, getWebviewContent(apiTester.getHistory(), nowAllowed));
+          setWebviewHtml(panel.webview, getWebviewContent(apiTester.getHistory(), nowAllowed, logo));
           return;
         }
         post({ command: "featureCatalog", ...buildCatalog(featureContext) });
@@ -1234,7 +1239,7 @@ function getNonce(): string {
  * entitled to the WebSocket tool. Without it the browser itself refuses the
  * connection, so the premium gate does not depend on the page behaving.
  */
-export function getWebviewContent(history: ApiHistoryItem[], allowWebSockets: boolean): string {
+export function getWebviewContent(history: ApiHistoryItem[], allowWebSockets: boolean, studioLogo?: { uri: string; cspSource: string }): string {
   const nonce = getNonce();
   return `
     <!DOCTYPE html>
@@ -1242,12 +1247,12 @@ export function getWebviewContent(history: ApiHistoryItem[], allowWebSockets: bo
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-${nonce}';${allowWebSockets ? " connect-src ws: wss:;" : ""}">
+        <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-${nonce}';${allowWebSockets ? " connect-src ws: wss:;" : ""}${studioLogo ? ` img-src ${studioLogo.cspSource};` : ""}">
         <title>REST API Client</title>
         <style>${API_CLIENT_STYLES}</style>
     </head>
     <body>
-    ${apiClientMarkup()}
+    ${apiClientMarkup(studioLogo?.uri)}
         <script nonce="${nonce}">
             const vscode = acquireVsCodeApi();
             ${API_CLIENT_SCRIPT}

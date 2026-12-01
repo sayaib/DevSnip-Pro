@@ -794,7 +794,7 @@
   /** DevSnip Pro: Database Studio, the standalone Windows app, on the Microsoft Store. */
   var STUDIO_STORE_URL = "https://apps.microsoft.com/detail/9n1dx0bjcxdx?cid=DevShareMCLPCS";
 
-  /** The four-square Microsoft logo for the "Get it from Microsoft" badge, drawn inline so the page needs no images. */
+  /** The four-square Microsoft logo for the "Get it from Microsoft" badge. */
   function storeLogo() {
     var NS = "http://www.w3.org/2000/svg";
     function s(tag, attrs) {
@@ -813,8 +813,9 @@
 
   function studioCard() {
     var onWindows = document.body.getAttribute("data-platform") === "win32";
+    var logo = document.body.getAttribute("data-studio-logo");
     return h("div", { class: "studio-card" },
-      h("span", { class: "studio-icon" }, icon("database")),
+      h("span", { class: "studio-icon" }, logo ? h("img", { src: logo, alt: "", width: 34, height: 34 }) : icon("database")),
       h("div", { class: "grow" },
         h("div", { class: "studio-title" }, "DevSnip Pro: Database Studio", h("span", { class: "studio-badge", text: "Windows" })),
         h("div", { class: "studio-text", text: (onWindows ? "Prefer a desktop app? " : "On a Windows PC? ") + "Connect, query, browse data and manage schemas in a standalone database tool. Free on the Microsoft Store." })),

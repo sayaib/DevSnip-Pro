@@ -1,5 +1,10 @@
 # Development Changelog of DevSnip Pro
 
+## 11.91.1 - API Studio and app logos (2026-12-01)
+
+- Add the standalone API Studio app to the REST API Client and the DevSnip Pro Ecosystem. The Microsoft Store card appears before a request runs, and the sidebar link stays available during requests.
+- Show the official app logos on the API Studio and Database Studio cards.
+
 ## 11.91.0 - DevSnip Pro ecosystem and security update (2026-11-23)
 
 - Add **Explore DevSnip Pro Ecosystem** (`DevSnip Pro: Explore DevSnip Pro Ecosystem`). One page shows every DevSnip Pro app: the Chrome extension, the JetBrains plugin, Database Studio for Windows and this extension. Each card lists what the app does, its key features and requirements, and links to its official store page.

@@ -27,6 +27,29 @@ exports.ECOSYSTEM_PRODUCTS = [
         nudge: "Working with databases? Try the desktop app"
     },
     {
+        id: "api-studio",
+        name: "DevSnip Pro: API Studio",
+        short: "API Studio",
+        platform: "Windows",
+        kind: "Windows app",
+        store: "Microsoft Store",
+        mark: "msstore",
+        tagline: "The API Client as a standalone Windows app.",
+        description: "Build, send and test REST, GraphQL and WebSocket requests in a dedicated desktop workspace.",
+        features: [
+            "Organize requests with collections, environments and workspaces",
+            "Import Postman collections, OpenAPI definitions and cURL commands",
+            "Inspect responses, run assertions and compare results"
+        ],
+        meta: "Free · Windows",
+        url: "https://apps.microsoft.com/detail/9p85d58scbv1",
+        cta: "Get it from Microsoft Store",
+        sections: ["api"],
+        blurb: "Windows app for API development",
+        pitch: "Prefer a standalone API client?",
+        nudge: "Try API Studio for Windows"
+    },
+    {
         id: "chrome",
         name: "DevSnip Pro for Chrome",
         short: "Chrome extension",
@@ -69,7 +92,7 @@ exports.ECOSYSTEM_PRODUCTS = [
         meta: "Free · IntelliJ-based IDEs 2024.1+",
         url: "https://plugins.jetbrains.com/plugin/35453-devsnip-pro-api-client--developer-toolkit",
         cta: "Get from JetBrains Marketplace",
-        sections: ["api", "security", "ai"],
+        sections: ["security", "ai"],
         blurb: "API client & toolkit for IntelliJ IDEs",
         pitch: "Also use a JetBrains IDE?",
         nudge: "Also on IntelliJ? Bring this toolkit along"

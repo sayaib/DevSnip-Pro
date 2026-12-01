@@ -48,6 +48,13 @@ const GUIDE: Array<Omit<GuideStep, "done">> = [
 /** Highlights per release, newest first. Shown once to users who updated past them. */
 export const RELEASE_HIGHLIGHTS: Array<{ version: string; items: Array<{ title: string; command?: string }> }> = [
   {
+    version: "11.91.1",
+    items: [
+      { title: "REST API Client: find the standalone API Studio app for Windows", command: "openGUI" },
+      { title: "Database Client: the Database Studio card now shows the app logo", command: "databaseClient" }
+    ]
+  },
+  {
     version: "11.91.0",
     items: [
       { title: "Explore the DevSnip Pro ecosystem: the Chrome extension, JetBrains plugin and Database Studio", command: "ecosystem" },

@@ -9,13 +9,13 @@ function renderDatabasePage(o) {
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; font-src ${o.cspSource}; style-src ${o.cspSource} 'nonce-${nonce}'; script-src 'nonce-${nonce}';">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; font-src ${o.cspSource}; img-src ${o.cspSource}; style-src ${o.cspSource} 'nonce-${nonce}'; script-src 'nonce-${nonce}';">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Database Client</title>
 <link rel="stylesheet" href="${(0, webview_ui_1.escapeHtml)(o.codiconsUri)}">
 <style nonce="${nonce}">${webview_ui_1.THEME_TOKENS}${exports.DB_CSS}</style>
 </head>
-<body data-platform="${(0, webview_ui_1.escapeHtml)(o.platform)}">
+<body data-platform="${(0, webview_ui_1.escapeHtml)(o.platform)}" data-studio-logo="${(0, webview_ui_1.escapeHtml)(o.studioLogoUri ?? "")}">
 <div id="app" class="app" aria-busy="true">
   <div class="boot"><span class="codicon codicon-loading codicon-modifier-spin"></span> Loading Database Client…</div>
 </div>
@@ -331,6 +331,7 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; user-sel
 .studio-card { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 18px 0 22px; padding: 12px 14px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--hairline); }
 .studio-card .grow { flex: 1 1 260px; min-width: 0; }
 .studio-icon { width: 34px; height: 34px; border-radius: 8px; display: grid; place-items: center; flex: none; background: color-mix(in srgb, var(--accent) 18%, transparent); }
+.studio-icon img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .studio-icon .codicon { font-size: 18px; color: var(--accent); }
 .studio-title { font-weight: 650; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .studio-badge { font-size: 10.5px; font-weight: 600; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--hairline); color: var(--muted); }

@@ -79,6 +79,7 @@ export function openDatabaseClient(context: vscode.ExtensionContext): void {
     cspSource: panel.webview.cspSource,
     scriptUri: panel.webview.asWebviewUri(vscode.Uri.joinPath(mediaRoot, "db-client.js")).toString(),
     codiconsUri: panel.webview.asWebviewUri(vscode.Uri.joinPath(codiconsRoot, "codicon.css")).toString(),
+    studioLogoUri: panel.webview.asWebviewUri(vscode.Uri.joinPath(mediaRoot, "database-studio-logo.png")).toString(),
     platform: process.platform
   }));
 

@@ -11,7 +11,7 @@ function cardOrder(focus) {
 }
 exports.cardOrder = cardOrder;
 function ctaLabel(product, platform) {
-    if (product.id === "studio" && platform && platform !== "win32")
+    if (product.mark === "msstore" && platform && platform !== "win32")
         return "View on Microsoft Store";
     return product.cta;
 }
@@ -44,13 +44,13 @@ function card(product, options) {
 </article>`;
 }
 function chip(product) {
-    return `<li><a class="chip" href="#p-${product.id}">${(0, marks_1.platformMark)(product.mark, 18)}<span>${(0, webview_ui_1.escapeHtml)(product.platform)}</span>${product.current ? `<small>You're here</small>` : ""}</a></li>`;
+    return `<li><a class="chip" href="#p-${product.id}" aria-label="${(0, webview_ui_1.escapeHtml)(product.name)}">${(0, marks_1.platformMark)(product.mark, 18)}<span>${(0, webview_ui_1.escapeHtml)(product.mark === "msstore" ? product.short : product.platform)}</span>${product.current ? `<small>You're here</small>` : ""}</a></li>`;
 }
 function renderEcosystemPage(options) {
     const nonce = (0, webview_ui_1.getNonce)();
     const ordered = cardOrder(options.focus);
     // Chips list every platform in a fixed order so they read as a set.
-    const chips = ["vscode", "jetbrains", "chrome", "studio"].map(id => products_1.ECOSYSTEM_PRODUCTS.find(p => p.id === id)).map(chip).join("");
+    const chips = ["vscode", "jetbrains", "chrome", "studio", "api-studio"].map(id => products_1.ECOSYSTEM_PRODUCTS.find(p => p.id === id)).map(chip).join("");
     const heroLogo = options.logoUri
         ? `<img class="hero-logo" src="${(0, webview_ui_1.escapeHtml)(options.logoUri)}" alt="DevSnip Pro logo" width="56" height="56">`
         : (0, marks_1.platformMark)("brand", 56, "hero-logo");

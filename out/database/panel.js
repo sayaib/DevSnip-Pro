@@ -103,6 +103,7 @@ function openDatabaseClient(context) {
         cspSource: panel.webview.cspSource,
         scriptUri: panel.webview.asWebviewUri(vscode.Uri.joinPath(mediaRoot, "db-client.js")).toString(),
         codiconsUri: panel.webview.asWebviewUri(vscode.Uri.joinPath(codiconsRoot, "codicon.css")).toString(),
+        studioLogoUri: panel.webview.asWebviewUri(vscode.Uri.joinPath(mediaRoot, "database-studio-logo.png")).toString(),
         platform: process.platform
     }));
     const subscription = panel.webview.onDidReceiveMessage(async (message) => {

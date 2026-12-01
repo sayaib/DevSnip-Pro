@@ -10,6 +10,10 @@
  * a dollar sign directly followed by an opening brace.
  */
 
+import { platformMark } from "../ecosystem/marks";
+import { findProduct } from "../ecosystem/products";
+import { escapeHtml } from "../utils/webview-ui";
+
 /** 16x16 stroke icons, drawn with currentColor. */
 const ICON_PATHS: Record<string, string> = {
   plus: "M8 3v10M3 8h10",
@@ -179,6 +183,15 @@ code { font-family: var(--font-mono); font-size: .95em; }
 .search-wrap .search-icon { position: absolute; left: 8px; top: 50%; transform: translateY(-50%); color: var(--fg-2); width: 12px; height: 12px; pointer-events: none; }
 .search-wrap .input { padding-left: 26px; }
 .sidebar-scroll { flex: 1 1 auto; overflow-y: auto; overflow-x: hidden; padding-bottom: 12px; }
+
+.api-studio-sidebar {
+    display: flex; align-items: center; gap: 8px; flex: none;
+    padding: 10px 12px; border-top: 1px solid var(--border);
+    color: var(--fg-1); text-decoration: none; font-size: 12px;
+}
+.api-studio-sidebar:hover { background: var(--bg-hover); color: var(--fg-0); }
+.api-studio-sidebar:focus-visible { outline-offset: -2px; }
+.api-studio-sidebar .mark, .api-studio-sidebar img { flex: none; }
 
 .nav-section { border-bottom: 1px solid var(--border); }
 .nav-section-bar { display: flex; align-items: center; }
@@ -610,6 +623,32 @@ code { font-family: var(--font-mono); font-size: .95em; }
 .empty-state .glyph { font-size: 22px; opacity: .8; }
 .empty-state h3 { margin: 0; font-size: 13px; font-weight: 600; color: var(--fg-0); }
 .empty-state p { margin: 0; font-size: 12px; max-width: 46ch; line-height: 1.6; }
+.api-studio-card-wrap { padding: 12px 14px 0; }
+.api-studio-card {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 12px;
+    max-width: 720px; margin: 0 auto; padding: 12px 14px;
+    background: var(--bg-raised); border: 1px solid var(--border); border-radius: var(--radius);
+}
+.api-studio-card > img, .api-studio-card > .mark { flex: none; }
+.api-studio-card-copy { flex: 1 1 180px; min-width: 0; }
+.api-studio-card-title { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.api-studio-card strong { color: var(--fg-0); }
+.api-studio-platform {
+    color: var(--fg-2); font-size: 10px; padding: 1px 6px;
+    border: 1px solid var(--border); border-radius: 999px;
+}
+.api-studio-card p { margin: 3px 0 0; color: var(--fg-2); font-size: 12px; }
+.api-studio-store {
+    display: inline-flex; align-items: center; gap: 9px; flex: none; padding: 5px 12px;
+    min-height: 40px; border: 1px solid #767676; border-radius: 4px;
+    background: #000; color: #fff; text-decoration: none; font-family: "Segoe UI", sans-serif;
+}
+.api-studio-store:hover { background: #222; }
+body.vscode-light .api-studio-store, body.vscode-high-contrast-light .api-studio-store { background: #fff; color: #000; }
+body.vscode-light .api-studio-store:hover, body.vscode-high-contrast-light .api-studio-store:hover { background: #eee; }
+.api-studio-store span { display: grid; line-height: 1.1; }
+.api-studio-store small { font-size: 10px; }
+.api-studio-store b { font-size: 14px; }
 .tips { margin: 8px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; text-align: left; font-size: 11.5px; }
 .tips li { display: flex; align-items: center; gap: 8px; }
 .loading-state { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 44px 20px; color: var(--fg-2); text-align: center; }
@@ -806,7 +845,12 @@ function options(values: string[]): string {
 }
 
 /** The page body: top bar, sidebar, request view, tool views and dialogs. */
-export function apiClientMarkup(): string {
+export function apiClientMarkup(studioLogoUri?: string): string {
+  const studio = findProduct("api-studio")!;
+  const studioIcon = (size: number) => studioLogoUri
+    ? `<img src="${escapeHtml(studioLogoUri)}" width="${size}" height="${size}" alt="">`
+    : platformMark("brand", size);
+  const studioLabel = `View ${studio.name} on Microsoft Store`;
   return `
 <div class="app" id="appShell">
 
@@ -880,6 +924,9 @@ export function apiClientMarkup(): string {
                  matches the user's real entitlement. -->
             <div id="toolNav"></div>
         </div>
+        <a class="api-studio-sidebar" href="${studio.url}" aria-label="${studioLabel}">
+            ${studioIcon(20)}<span>${studio.short} for Windows</span>
+        </a>
     </nav>
 
     <!-- ============================= MAIN ============================== -->
@@ -1200,6 +1247,27 @@ export function apiClientMarkup(): string {
                     </div>
                     <div class="pane-body" id="responseScroll">
                         <div class="resp-view active" id="resp-body">
+                            <div class="api-studio-card-wrap" id="apiStudioOffer">
+                                <aside class="api-studio-card" aria-labelledby="apiStudioTitle">
+                                    ${studioIcon(40)}
+                                    <div class="api-studio-card-copy">
+                                        <div class="api-studio-card-title">
+                                            <strong id="apiStudioTitle">${studio.name}</strong>
+                                            <span class="api-studio-platform">${studio.platform}</span>
+                                        </div>
+                                        <p>Send and test API requests in the standalone Windows app.</p>
+                                    </div>
+                                    <a class="api-studio-store" href="${studio.url}" aria-label="${studioLabel}">
+                                        <svg viewBox="0 0 23 23" width="22" height="22" aria-hidden="true" focusable="false">
+                                            <path fill="#F25022" d="M0 0h11v11H0z"/>
+                                            <path fill="#7FBA00" d="M12 0h11v11H12z"/>
+                                            <path fill="#00A4EF" d="M0 12h11v11H0z"/>
+                                            <path fill="#FFB900" d="M12 12h11v11H12z"/>
+                                        </svg>
+                                        <span><small>Get it from</small><b>Microsoft</b></span>
+                                    </a>
+                                </aside>
+                            </div>
                             <div id="responseState">
                                 <div class="empty-state">
                                     <div class="glyph" aria-hidden="true">&#9679;</div>
@@ -3207,6 +3275,7 @@ function renderResponse() {
     var tab = activeTab();
     var response = tab && tab.response;
     var stateHost = $('responseState');
+    $('apiStudioOffer').hidden = !!response;
     stopElapsedTimer();
     $('respHint').hidden = true;
     stateHost.innerHTML = '';

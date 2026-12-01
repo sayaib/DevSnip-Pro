@@ -27,6 +27,7 @@ const assert = __importStar(require("assert"));
 const fs = __importStar(require("fs"));
 const path = __importStar(require("path"));
 const vscode = __importStar(require("vscode"));
+const api_client_webview_1 = require("../../commands/api-client-webview");
 const command_1 = require("../../ecosystem/command");
 const marks_1 = require("../../ecosystem/marks");
 const page_1 = require("../../ecosystem/page");
@@ -46,7 +47,8 @@ const OFFICIAL_HOSTS = {
     vscode: "marketplace.visualstudio.com",
     jetbrains: "plugins.jetbrains.com",
     chrome: "chromewebstore.google.com",
-    studio: "apps.microsoft.com"
+    studio: "apps.microsoft.com",
+    "api-studio": "apps.microsoft.com"
 };
 function page(options = {}) {
     return (0, page_1.renderEcosystemPage)({ cspSource: "vscode-webview://test", codiconsUri: "vscode-webview://test/codicon.css", logoUri: "vscode-webview://test/logo.png", ...options });
@@ -64,11 +66,22 @@ function page(options = {}) {
         assert.strictEqual((0, products_1.findProduct)("studio").url, "https://apps.microsoft.com/detail/9n1dx0bjcxdx?cid=DevShareMCLPCS", "same Store link as the Database Client card");
         assert.deepStrictEqual(products_1.ECOSYSTEM_PRODUCTS.filter(p => p.current).map(p => p.id), ["vscode"]);
     });
+    (0, run_unit_tests_1.test)("links to the standalone API Studio from the request workspace", () => {
+        const studio = (0, products_1.findProduct)("api-studio");
+        assert.strictEqual(studio.url, "https://apps.microsoft.com/detail/9p85d58scbv1");
+        const html = (0, api_client_webview_1.apiClientMarkup)("vscode-webview://test/api-studio-logo.png");
+        const requestView = html.split('id="view-request"')[1].split("</section>")[0];
+        const card = requestView.match(/<aside class="api-studio-card"[\s\S]*?<\/aside>/)?.[0];
+        assert.ok(requestView.indexOf('id="apiStudioOffer"') < requestView.indexOf('id="responseState"'));
+        assert.ok(card?.includes('src="vscode-webview://test/api-studio-logo.png"'));
+        assert.ok(fs.statSync(path.join(ROOT, "media", "api-studio-logo.png")).isFile());
+        assert.ok(card?.includes(`href="${studio.url}" aria-label="View ${studio.name} on Microsoft Store"`));
+    });
     (0, run_unit_tests_1.test)("suggests the app that fits what the user is working on", () => {
         assert.strictEqual((0, products_1.productForSection)("database")?.id, "studio");
         assert.strictEqual((0, products_1.productForSection)("spreadsheets")?.id, "studio");
         assert.strictEqual((0, products_1.productForSection)("frontend")?.id, "chrome");
-        assert.strictEqual((0, products_1.productForSection)("api")?.id, "jetbrains");
+        assert.strictEqual((0, products_1.productForSection)("api")?.id, "api-studio");
         assert.strictEqual((0, products_1.productForSection)("git"), undefined);
         assert.strictEqual((0, products_1.resolveFocus)("studio")?.id, "studio");
         assert.strictEqual((0, products_1.resolveFocus)("database")?.id, "studio");

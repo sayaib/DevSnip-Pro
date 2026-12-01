@@ -60,6 +60,13 @@ const GUIDE = [
 /** Highlights per release, newest first. Shown once to users who updated past them. */
 exports.RELEASE_HIGHLIGHTS = [
     {
+        version: "11.91.1",
+        items: [
+            { title: "REST API Client: find the standalone API Studio app for Windows", command: "openGUI" },
+            { title: "Database Client: the Database Studio card now shows the app logo", command: "databaseClient" }
+        ]
+    },
+    {
         version: "11.91.0",
         items: [
             { title: "Explore the DevSnip Pro ecosystem: the Chrome extension, JetBrains plugin and Database Studio", command: "ecosystem" },
