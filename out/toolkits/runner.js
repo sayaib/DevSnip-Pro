@@ -30,6 +30,7 @@ const network_1 = require("../platform/network");
 const environment_1 = require("../platform/environment");
 const capabilities_1 = require("../platform/capabilities");
 const types_1 = require("./types");
+const desktop_1 = require("./desktop");
 const commands_1 = require("./commands");
 const page_1 = require("./page");
 const command_registry_1 = require("../utils/command-registry");
@@ -86,6 +87,8 @@ function initialFromInvocation(tool, arg) {
     return values;
 }
 async function openTool(context, tool, initial) {
+    if (await (0, desktop_1.openDesktopTool)(tool.id, context))
+        return;
     const mediaRoot = vscode.Uri.joinPath(context.extensionUri, "media");
     const { panel, created } = (0, webview_ui_1.openToolPanel)(`devsnip.tool.${tool.id}`, tool.title, { enableScripts: true, localResourceRoots: [mediaRoot] });
     if (!created) {

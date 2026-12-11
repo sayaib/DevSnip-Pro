@@ -60,6 +60,13 @@ const GUIDE = [
 /** Highlights per release, newest first. Shown once to users who updated past them. */
 exports.RELEASE_HIGHLIGHTS = [
     {
+        version: "11.92.0",
+        items: [
+            { title: "Discover models and pricing across 14 providers in the LLM API Tester", command: "llmApiTester" },
+            { title: "Stream test requests and track usage, rate limits, and costs", command: "llmApiTester" }
+        ]
+    },
+    {
         version: "11.91.1",
         items: [
             { title: "REST API Client: find the standalone API Studio app for Windows", command: "openGUI" },

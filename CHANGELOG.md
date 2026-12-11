@@ -1,5 +1,11 @@
 # Development Changelog of DevSnip Pro
 
+## 11.92.0 - LLM API Tester (2026-12-11)
+
+- Rebuild the desktop **LLM API Tester** with model discovery across 14 providers, a searchable pricing and capability catalog, and manual or scheduled refresh.
+- Test multi-turn conversations, streaming responses, tool calls, JSON Schema output, and raw API requests. Store provider keys in VS Code SecretStorage.
+- Track latency, token usage, rate-limit headers, and estimated costs. View provider-reported usage and billing where available, and export filtered local request history as CSV or JSON.
+
 ## 11.91.1 - API Studio and app logos (2026-12-01)
 
 - Add the standalone API Studio app to the REST API Client and the DevSnip Pro Ecosystem. The Microsoft Store card appears before a request runs, and the sidebar link stays available during requests.

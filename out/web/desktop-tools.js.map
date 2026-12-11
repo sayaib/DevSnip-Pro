@@ -1,1 +1,1 @@
-{"version":3,"file":"desktop-tools.js","sourceRoot":"","sources":["../../src/web/desktop-tools.ts"],"names":[],"mappings":";;;AACa,QAAA,aAAa,GAAe,EAAE,CAAC"}
+{"version":3,"file":"desktop-tools.js","sourceRoot":"","sources":["../../src/web/desktop-tools.ts"],"names":[],"mappings":";;;AACa,QAAA,aAAa,GAAe,EAAE,CAAC;AAErC,KAAK,UAAU,eAAe,CAAC,KAAa,EAAE,QAA2C;IAC9F,OAAO,KAAK,CAAC;AACf,CAAC;AAFD,0CAEC"}

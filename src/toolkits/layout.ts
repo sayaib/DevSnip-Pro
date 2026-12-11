@@ -232,7 +232,7 @@ export const FULL_NAV: NavSection[] = [
       e("tokenCounter", "LLM Models, Tokens & Cost", "symbol-numeric", "Estimate tokens and cost per model, or compare models' context and prices.", { tool: "ai.token-cost", category: "LLM apps" }),
       e("llmClientSetup", "LLM Client Setup", "plug", "Generate a client for OpenAI, Anthropic, Gemini, Azure, Ollama and more.", { tool: "ai.llm-config", category: "LLM apps" }),
       e("llmJsonValidator", "LLM Output & JSON", "json", "Clean up a model answer, or extract, repair and validate its JSON.", { tool: "ai.json-output", category: "LLM apps" }),
-      e("llmApiTester", "LLM API Tester", "debug-alt", "Send one chat request and see the answer, latency, tokens and cost.", { tool: "ai.llm-tester", category: "LLM apps" }),
+      e("llmApiTester", "LLM API Tester", "debug-alt", "Discover models, test LLM requests and track usage, latency and cost.", { tool: "ai.llm-tester", category: "LLM apps" }),
       e("jsonToToon", "JSON → TOON for Prompts", "symbol-array", "Shrink JSON in prompts by 30-60% of tokens without losing data.", { tool: "ai.toon", category: "LLM apps" }),
       e("aiAppStarter", "AI App Starter", "rocket", "A runnable AI app project for your stack.", { tool: "ai.project", category: "LLM apps" }),
       e("mlCodeGen", "AI/ML Code Snippets", "file-code", "Tested snippets for common AI and ML tasks.", { tool: "ai.snippets", category: "LLM apps" }),

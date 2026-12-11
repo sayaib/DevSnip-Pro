@@ -38,6 +38,7 @@ async function main() {
     require("./api-client.unit");
     require("./premium.unit");
     require("./feature-services.unit");
+    require("./llm-tester.unit");
     require("./webview-scripts.unit");
     require("./api-client-ui.unit");
     require("./security.unit");

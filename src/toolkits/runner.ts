@@ -4,6 +4,7 @@ import { toolNetwork } from "../platform/network";
 import { hostPlatform, resourceName } from "../platform/environment";
 import { isCommandSupported } from "../platform/capabilities";
 import { GeneratedFile, ToolContext, ToolDefinition, ToolExample, ToolInputError, ToolResult, Values, describe } from "./types";
+import { openDesktopTool } from "./desktop";
 import { TOOLKIT_COMMANDS } from "./commands";
 import { renderToolPage } from "./page";
 import { COMMAND_PREFIX, registerTrackedCommand } from "../utils/command-registry";
@@ -59,6 +60,7 @@ function initialFromInvocation(tool: ToolDefinition, arg: unknown): Values | und
 }
 
 export async function openTool(context: vscode.ExtensionContext, tool: ToolDefinition, initial?: Values): Promise<void> {
+  if (await openDesktopTool(tool.id, context)) return;
   const mediaRoot = vscode.Uri.joinPath(context.extensionUri, "media");
   const { panel, created } = openToolPanel(`devsnip.tool.${tool.id}`, tool.title, { enableScripts: true, localResourceRoots: [mediaRoot] });
   if (!created) {
