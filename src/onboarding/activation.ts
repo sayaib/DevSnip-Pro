@@ -48,6 +48,12 @@ const GUIDE: Array<Omit<GuideStep, "done">> = [
 /** Highlights per release, newest first. Shown once to users who updated past them. */
 export const RELEASE_HIGHLIGHTS: Array<{ version: string; items: Array<{ title: string; command?: string }> }> = [
   {
+    version: "11.93.0",
+    items: [
+      { title: "Find and stop processes using TCP ports in the desktop Port & Network Toolkit", command: "networkTools" }
+    ]
+  },
+  {
     version: "11.92.0",
     items: [
       { title: "Discover models and pricing across 14 providers in the LLM API Tester", command: "llmApiTester" },

@@ -130,7 +130,9 @@ suite("daily quests", () => {
     assert.strictEqual(stats.dailyEarnedPoints, DAILY_POINT_CAP, "tool runs earned nothing past the cap");
     const questPoints = stats.quests.items.reduce((sum, item) => sum + findQuest(item.id)!.points, 0) + QUEST_CHEST_POINTS;
     const milestonePoints = stats.activities.filter(a => a.category === "Milestone").reduce((sum, a) => sum + a.points, 0);
-    assert.strictEqual(stats.lifetimePoints - before.lifetimePoints, questPoints + milestonePoints);
+    // The same commands can also finish this week's rotating event.
+    const eventPoints = stats.event.done ? eventForWeek(weekStartOf(localDate())).points : 0;
+    assert.strictEqual(stats.lifetimePoints - before.lifetimePoints, questPoints + milestonePoints + eventPoints);
 
     await autoRecordToolUsage(EVERY_QUEST_COMMANDS[0]);
     assert.strictEqual(getUserStats(context).perfectQuestDays, 1, "the chest pays once a day");

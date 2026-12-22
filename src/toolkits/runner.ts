@@ -3,7 +3,7 @@ import * as vscode from "vscode";
 import { toolNetwork } from "../platform/network";
 import { hostPlatform, resourceName } from "../platform/environment";
 import { isCommandSupported } from "../platform/capabilities";
-import { GeneratedFile, ToolContext, ToolDefinition, ToolExample, ToolInputError, ToolResult, Values, describe } from "./types";
+import { GeneratedFile, Output, ToolContext, ToolDefinition, ToolExample, ToolInputError, ToolResult, Values, describe } from "./types";
 import { openDesktopTool } from "./desktop";
 import { TOOLKIT_COMMANDS } from "./commands";
 import { renderToolPage } from "./page";
@@ -22,6 +22,8 @@ import { noteToolRun } from "../onboarding/activation";
 const RUN_TIMEOUT_MS = 90_000;
 const MAX_READ_BYTES = 5 * 1024 * 1024;
 const SEARCH_EXCLUDE = "**/{node_modules,.git,dist,build,out,.next,.venv,venv,__pycache__,target,vendor,coverage}/**";
+type PortOutput = Extract<Output, { kind: "ports" }>;
+const isPortOutput = (output: Output): output is PortOutput => output.kind === "ports";
 
 /** The panel steals focus, so remember the editor the user was last working in. */
 let lastEditor: vscode.TextEditor | undefined;
@@ -85,6 +87,9 @@ export async function openTool(context: vscode.ExtensionContext, tool: ToolDefin
   }));
 
   let latestRequest = 0;
+  let portRun: { requestId: number; values: Values; output: PortOutput } | undefined;
+  let stopping = false;
+  let disposed = false;
   const feature = tool.command;
   const subscription = panel.webview.onDidReceiveMessage(async message => {
     if (!message || typeof message !== "object") return;
@@ -99,20 +104,70 @@ export async function openTool(context: vscode.ExtensionContext, tool: ToolDefin
   async function handleMessage(message: any): Promise<void> {
     switch (message.type) {
       case "run": {
+        if (stopping) return;
         const requestId = Number(message.requestId) || 0;
         latestRequest = Math.max(latestRequest, requestId);
         const trigger = ["run", "live", "preset", "action"].includes(message.trigger) ? message.trigger : "run";
         const action = typeof message.action === "string" && tool.actions?.some(a => a.id === message.action) ? message.action : undefined;
         const started = Date.now();
-        const outcome = await runTool(tool, sanitizeValues(message.values), ctx, action);
+        const values = sanitizeValues(message.values);
+        portRun = undefined;
+        const outcome = await runTool(tool, values, ctx, action);
         const durationMs = Date.now() - started;
         // A slower, older live run must not overwrite a newer result.
         if (requestId < latestRequest && trigger === "live") return;
+        const ports = outcome.result?.outputs?.find(isPortOutput);
+        if (ports && requestId === latestRequest) portRun = { requestId, values, output: ports };
         safePostMessage(panel, { type: "result", requestId, durationMs, ...outcome });
         if (action) safePostMessage(panel, { type: "examples", examples: await allExamples(tool, ctx) });
         // Live results re-run on every edit; analytics counts a tool once per few minutes.
         if (outcome.outcome === "success") trackToolUsed(feature);
         noteToolRun(tool.section, outcome.outcome);
+        return;
+      }
+      case "stopPortProcess": {
+        if (tool.id !== "devops.network" || !ctx.network || stopping) return;
+        const run = portRun;
+        const row = run && Number.isSafeInteger(message.row) && message.row >= 0 ? run.output.rows[message.row] : undefined;
+        const listener = row?.listener;
+        if (!run || message.requestId !== run.requestId || !row || !listener?.started) {
+          safePostMessage(panel, { type: "portStopFinished", requestId: message.requestId, error: "Run the port search again to select a current process." });
+          return;
+        }
+        stopping = true;
+        try {
+          const processLabel = `${listener.name} (PID ${listener.pid})`;
+          const detail = hostPlatform() === "win32"
+            ? "Windows will end this process immediately."
+            : "A termination signal will ask the process to exit.";
+          const confirmed = await confirmAction(`Stop ${processLabel} listening on TCP port ${row.port}?\n\n${detail} This affects the entire process and any other work it is running.`, "Stop Process");
+          if (disposed) return;
+          if (!confirmed) {
+            safePostMessage(panel, { type: "portStopFinished", requestId: run.requestId });
+            return;
+          }
+          const started = Date.now();
+          let failure: string | undefined;
+          try {
+            await ctx.network.stopListener(row.port, listener);
+          } catch (error) {
+            failure = error instanceof Error ? error.message : String(error);
+          }
+          const outcome = await runTool(tool, run.values, ctx);
+          const ports = outcome.result?.outputs?.find(isPortOutput);
+          portRun = ports ? { ...run, output: ports } : undefined;
+          const released = ports?.rows.some(current => current.port === row.port && current.status === "free");
+          const feedback: NonNullable<ToolResult["messages"]>[number] = failure
+            ? { kind: "error", text: failure }
+            : released
+              ? { kind: "success", text: `TCP port ${row.port} is now free.` }
+              : { kind: "info", text: `Stop requested for ${processLabel}. Refresh the results if the process is still shutting down.` };
+          if (outcome.result) outcome.result.messages = [feedback, ...(outcome.result.messages ?? [])];
+          else safePostMessage(panel, { type: "notice", ...feedback });
+          safePostMessage(panel, { type: "result", requestId: run.requestId, durationMs: Date.now() - started, ...outcome });
+        } finally {
+          stopping = false;
+        }
         return;
       }
       case "readEditor": {
@@ -164,7 +219,10 @@ export async function openTool(context: vscode.ExtensionContext, tool: ToolDefin
       }
     }
   }
-  panel.onDidDispose(() => subscription.dispose());
+  panel.onDidDispose(() => {
+    disposed = true;
+    subscription.dispose();
+  });
 }
 
 async function allExamples(tool: ToolDefinition, ctx: ToolContext): Promise<ToolExample[]> {

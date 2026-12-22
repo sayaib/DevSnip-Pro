@@ -24,8 +24,10 @@
   for (const id of secretIds) delete restorable[id];
   let values = Object.assign({}, defaults, restorable, pickKnown(data.initial));
   let examples = data.examples || [];
-  let seq = 0;
+  let seq = Date.now();
   let running = false;
+  let pendingStop;
+  let resetButton;
   let hasResult = false;
   let inputRevision = 0;
   let runRevision = 0;
@@ -225,6 +227,7 @@
   let actionButtons = [];
 
   function runIfReady(trigger, action) {
+    if (pendingStop) return;
     const missing = missingRequired();
     if (missing.length && !action) {
       if (trigger === "live" || trigger === "preset") { if (!hasResult) renderEmpty(missing); return; }
@@ -244,6 +247,9 @@
   }
 
   function execution(state, text, at) {
+    if (state === "stale") {
+      for (const button of document.querySelectorAll(".port-stop")) button.disabled = true;
+    }
     window.DevSnipExecution(document.getElementById("results"), state, text, at);
   }
 
@@ -259,6 +265,7 @@
       runButton.replaceChildren(on ? h("span", { class: "spinner", "aria-hidden": "true" }) : icon("play"), h("span", { text: on ? (tool.network ? "Waiting for response…" : "Running…") : (tool.runLabel || "Run") }));
     }
     for (const b of actionButtons) b.disabled = on;
+    if (resetButton) resetButton.disabled = Boolean(pendingStop);
     document.getElementById("app").setAttribute("aria-busy", String(on));
   }
 
@@ -523,13 +530,45 @@
     if (o.kind === "text") {
       return h("section", { class: "panel out" }, outHead(o.title, null, [button("Copy", "copy", () => vscode.postMessage({ type: "copy", text: o.content }), "ghost"), capabilities.saveAs ? button("", "download", () => vscode.postMessage({ type: "download", text: o.content, language: "text", fileName: o.title }), "ghost", "Save as…") : null]), h("div", { class: "textout", text: shown(o.content) }), truncatedNote(o.content));
     }
-    if (o.kind === "table") {
+    if (o.kind === "table" || o.kind === "ports") {
+      const portTable = o.kind === "ports" ? o : null;
+      const status = { busy: "In use", free: "Free", unknown: "Unverified" };
+      if (portTable) {
+        o = {
+          ...o,
+          columns: ["Port", "Status", "Process", "PID", "Common service"],
+          rows: portTable.rows.map(row => [
+            row.port, status[row.status], row.listener?.name ?? (row.status === "busy" ? "Process unavailable" : ""),
+            row.listener?.pid ?? "", row.service
+          ])
+        };
+      }
       const csv = [o.columns, ...o.rows].map(r => r.map(c => { const s = String(c); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; }).join(",")).join("\n");
       const md = [`| ${o.columns.join(" | ")} |`, `| ${o.columns.map(() => "---").join(" | ")} |`, ...o.rows.map(r => `| ${r.map(c => String(c).replace(/\|/g, "\\|").replace(/\n/g, " ")).join(" | ")} |`)].join("\n");
-      const body = o.rows.slice(0, 2000).map(r => h("tr", null, r.map(c => h("td", { class: typeof c === "number" ? "num" : "", text: typeof c === "number" ? c.toLocaleString(undefined, { maximumFractionDigits: 6 }) : String(c) }))));
+      const body = o.rows.slice(0, 2000).map((r, index) => {
+        const port = portTable?.rows[index];
+        const cells = r.map((c, column) => {
+          if (port && column === 1) return h("td", null, h("span", { class: "port-status " + port.status, text: c }));
+          if (port) return h(column === 0 ? "th" : "td", { scope: column === 0 ? "row" : undefined, class: typeof c === "number" ? "port-number" : "", text: c === "" ? "—" : String(c) });
+          return h("td", { class: typeof c === "number" ? "num" : "", text: typeof c === "number" ? c.toLocaleString(undefined, { maximumFractionDigits: 6 }) : String(c) });
+        });
+        if (port) {
+          const owner = port.listener;
+          const stop = owner?.started ? button("Stop", null, event => {
+            if (running || inputRevision !== runRevision) return;
+            pendingStop = event.currentTarget;
+            setRunning(true);
+            execution("running", "Stopping process · waiting for confirmation and refreshed results…");
+            vscode.postMessage({ type: "stopPortProcess", requestId: seq, row: index });
+          }, "ghost port-stop", `Stop ${owner.name} (PID ${owner.pid}) on TCP port ${port.port}`) : null;
+          cells.push(h("td", { class: "port-action" }, stop || h("span", { text: "—", title: port.status === "busy" ? "Stop unavailable for this listener" : undefined })));
+        }
+        return h("tr", null, cells);
+      });
+      const columns = portTable ? [...o.columns, "Action"] : o.columns;
       return h("section", { class: "panel out" },
-        outHead(o.title, `${o.rows.length} row${o.rows.length === 1 ? "" : "s"}`, [button("CSV", "copy", () => vscode.postMessage({ type: "copy", text: csv }), "ghost", "Copy as CSV"), button("Markdown", "copy", () => vscode.postMessage({ type: "copy", text: md }), "ghost", "Copy as a Markdown table"), capabilities.saveAs ? button("", "download", () => vscode.postMessage({ type: "download", text: csv, language: "csv", fileName: `${o.title}.csv` }), "ghost", "Save as CSV…") : null]),
-        h("div", { class: "tablewrap" }, h("table", null, h("thead", null, h("tr", null, o.columns.map(c => h("th", { scope: "col", text: c })))), h("tbody", null, body))),
+        outHead(o.title, portTable ? null : `${o.rows.length} row${o.rows.length === 1 ? "" : "s"}`, [portTable ? button("Refresh", "reset", () => runIfReady("run"), "ghost", "Check the selected ports again") : null, button("CSV", "copy", () => vscode.postMessage({ type: "copy", text: csv }), "ghost", "Copy as CSV"), button("Markdown", "copy", () => vscode.postMessage({ type: "copy", text: md }), "ghost", "Copy as a Markdown table"), capabilities.saveAs ? button("", "download", () => vscode.postMessage({ type: "download", text: csv, language: "csv", fileName: `${o.title}.csv` }), "ghost", "Save as CSV…") : null]),
+        h("div", { class: "tablewrap", tabindex: portTable ? "0" : undefined, role: portTable ? "region" : undefined, "aria-label": portTable?.title }, h("table", { class: portTable ? "port-table" : undefined }, h("thead", null, h("tr", null, columns.map(c => h("th", { scope: "col", text: c })))), h("tbody", null, body))),
         o.rows.length > 2000 ? h("div", { class: "truncated", text: `Showing 2,000 of ${o.rows.length.toLocaleString()} rows; copy to get all of them.` }) : null);
     }
     if (o.kind === "files") {
@@ -781,7 +820,7 @@
     actionButtons = (tool.actions || []).map(a => button(a.label, null, () => runIfReady("action", a.id), "secondary"));
     const mod = data.mac ? "⌘" : "Ctrl";
     const form = h("section", { class: "panel form", "aria-label": "Inputs" },
-      h("div", { class: "toolbar" }, presetsSelect(), h("span", { class: "grow" }), button("Reset", "reset", () => {
+      h("div", { class: "toolbar" }, presetsSelect(), h("span", { class: "grow" }), resetButton = button("Reset", "reset", () => {
         ++seq; ++inputRevision; clearTimeout(liveTimer); setRunning(false);
         for (const f of tool.fields) setValue(f.id, defaults[f.id], false);
         updateVisibility(); persist(); hasResult = false; renderEmpty(missingRequired());
@@ -813,11 +852,26 @@
     const msg = event.data;
     if (!msg || typeof msg !== "object") return;
     switch (msg.type) {
-      case "result":
+      case "result": {
         if (!running || msg.requestId !== seq) return; // an older run finished late
+        const stopped = Boolean(pendingStop);
+        pendingStop = undefined;
         setRunning(false);
         renderResult(msg);
+        if (stopped) (document.querySelector(".port-table")?.closest(".tablewrap") || runButton).focus();
         break;
+      }
+      case "portStopFinished": {
+        if (!pendingStop || msg.requestId !== seq) return;
+        const stop = pendingStop;
+        pendingStop = undefined;
+        setRunning(false);
+        const changed = inputRevision !== runRevision;
+        execution(changed ? "stale" : "completed", changed ? "Inputs changed · previous result. Run again to update." : "Completed · previous result");
+        stop.focus();
+        if (msg.error) toast("error", msg.error);
+        break;
+      }
       case "editorText":
         if (!controls[msg.field]) return;
         setValue(msg.field, msg.text, false);

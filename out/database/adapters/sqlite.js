@@ -58,12 +58,15 @@ class WorkerBackend {
         // eslint-disable-next-line @typescript-eslint/no-var-requires
         const { Worker: WorkerClass } = require("worker_threads");
         const worker = new WorkerClass(path.join(__dirname, "sqlite-worker.js"), { workerData: { file: this.file, readOnly: this.readOnly } });
-        // An idle worker never keeps the extension host alive.
-        worker.unref();
         this.worker = worker;
         this.ready = new Promise((resolve, reject) => {
+            this.rejectStartup = reject;
             worker.on("message", (m) => {
+                if (this.worker !== worker)
+                    return;
                 if (m.id === 0) {
+                    this.rejectStartup = undefined;
+                    worker.unref();
                     resolve();
                     return;
                 }
@@ -81,7 +84,6 @@ class WorkerBackend {
                 if (this.worker !== worker)
                     return;
                 this.reset(error);
-                reject(error);
             };
             worker.on("error", down);
             worker.on("exit", code => down(new types_1.DbError(`The SQLite worker stopped (exit code ${code}).`, "Reconnect and try again.")));
@@ -92,12 +94,18 @@ class WorkerBackend {
         const worker = this.worker;
         this.worker = undefined;
         this.ready = undefined;
+        this.rejectStartup?.(reason);
+        this.rejectStartup = undefined;
         for (const p of this.pending.values()) {
             clearTimeout(p.timer);
             p.reject(reason);
         }
         this.pending.clear();
-        void worker?.terminate().catch(() => undefined);
+        if (worker) {
+            // terminate() refs the worker again and may wait for a native SQLite call.
+            void worker.terminate().catch(() => undefined);
+            worker.unref();
+        }
     }
     async call(op, args) {
         await this.start();

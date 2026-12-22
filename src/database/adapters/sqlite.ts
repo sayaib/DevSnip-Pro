@@ -42,6 +42,7 @@ class WorkerBackend implements SqliteBackend {
   readonly name = "node:sqlite";
   private worker?: Worker;
   private ready?: Promise<void>;
+  private rejectStartup?: (error: unknown) => void;
   private seq = 0;
   private readonly pending = new Map<number, { resolve(value: unknown): void; reject(error: unknown): void; timer: NodeJS.Timeout }>();
 
@@ -52,12 +53,17 @@ class WorkerBackend implements SqliteBackend {
     // eslint-disable-next-line @typescript-eslint/no-var-requires
     const { Worker: WorkerClass } = require("worker_threads") as typeof import("worker_threads");
     const worker = new WorkerClass(path.join(__dirname, "sqlite-worker.js"), { workerData: { file: this.file, readOnly: this.readOnly } });
-    // An idle worker never keeps the extension host alive.
-    worker.unref();
     this.worker = worker;
     this.ready = new Promise<void>((resolve, reject) => {
+      this.rejectStartup = reject;
       worker.on("message", (m: { id: number; ok: boolean; result?: unknown; error?: { message: string; code?: string; errcode?: number } }) => {
-        if (m.id === 0) { resolve(); return; }
+        if (this.worker !== worker) return;
+        if (m.id === 0) {
+          this.rejectStartup = undefined;
+          worker.unref();
+          resolve();
+          return;
+        }
         const p = this.pending.get(m.id);
         if (!p) return;
         this.pending.delete(m.id);
@@ -68,7 +74,6 @@ class WorkerBackend implements SqliteBackend {
       const down = (error: unknown) => {
         if (this.worker !== worker) return;
         this.reset(error);
-        reject(error);
       };
       worker.on("error", down);
       worker.on("exit", code => down(new DbError(`The SQLite worker stopped (exit code ${code}).`, "Reconnect and try again.")));
@@ -80,9 +85,15 @@ class WorkerBackend implements SqliteBackend {
     const worker = this.worker;
     this.worker = undefined;
     this.ready = undefined;
+    this.rejectStartup?.(reason);
+    this.rejectStartup = undefined;
     for (const p of this.pending.values()) { clearTimeout(p.timer); p.reject(reason); }
     this.pending.clear();
-    void worker?.terminate().catch(() => undefined);
+    if (worker) {
+      // terminate() refs the worker again and may wait for a native SQLite call.
+      void worker.terminate().catch(() => undefined);
+      worker.unref();
+    }
   }
 
   private async call<T>(op: string, args: unknown[]): Promise<T> {

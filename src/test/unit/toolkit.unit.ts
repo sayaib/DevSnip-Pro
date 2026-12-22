@@ -12,6 +12,7 @@ import { ToolContext, ToolDefinition, ToolInputError, ToolResult, Values } from 
 import { runTool, safeRelativePath } from "../../toolkits/runner";
 import { decode, describeCron, encode, generateIds, nextRuns, parseCron, words, CASES } from "../../toolkits/engines/dev-utils";
 import { encodeToon } from "../../toolkits/engines/toon";
+import { parsePorts } from "../../toolkits/engines/devops-utils";
 import { toolSection } from "../../analytics";
 import { suite, test } from "./run-unit-tests";
 
@@ -22,7 +23,10 @@ const contributed = new Set<string>(manifest.contributes.commands.map((c: { comm
 const store = new Map<string, unknown>();
 const ctx: ToolContext = {
   storage: { get: <T>(k: string, d: T) => (store.has(k) ? store.get(k) as T : d), set: async (k, v) => { store.set(k, v); } },
-  network: { isPortFree: async () => true },
+  network: {
+    inspectPorts: async ports => ({ checks: ports.map(port => ({ port, status: "free", listeners: [] })) }),
+    stopListener: async () => undefined
+  },
   now: () => new Date("2026-09-29T10:00:00Z")
 };
 
@@ -57,6 +61,36 @@ async function results(): Promise<Array<{ tool: ToolDefinition; label: string; r
 
 let cached: Promise<Array<{ tool: ToolDefinition; label: string; result: ToolResult }>> | undefined;
 const allResults = () => (cached ??= results());
+
+suite("port search", () => {
+  test("validates endpoints before expanding ranges and deduplicates port input", () => {
+    assert.throws(() => parsePorts(" , "), ToolInputError);
+    assert.throws(() => parsePorts("9007199254740992-9007199254740992"), ToolInputError);
+    assert.throws(() => parsePorts("1-1001"), ToolInputError);
+    assert.deepStrictEqual(parsePorts("3000, 3000-3002 65535"), [3000, 3001, 3002, 65535]);
+  });
+
+  test("shows each listener and counts each checked port once", async () => {
+    const tool = ALL_TOOLS.find(t => t.id === "devops.network")!;
+    const result = await tool.run({ mode: "ports", ports: "3000-3002" }, {
+      network: {
+        inspectPorts: async ports => {
+          assert.deepStrictEqual(ports, [3000, 3001, 3002]);
+          return { checks: [
+            { port: 3000, status: "free", listeners: [] },
+            { port: 3001, status: "unknown", listeners: [] },
+            { port: 3002, status: "busy", listeners: [{ pid: 123, name: "node", started: "first" }, { pid: 456, name: "python" }] }
+          ] };
+        },
+        stopListener: async () => assert.fail("Searching should never stop a listener.")
+      }
+    });
+    assert.deepStrictEqual(result.stats?.map(stat => stat.value), ["3", "1", "1", "1"]);
+    const output = result.outputs?.[0];
+    assert.ok(output?.kind === "ports");
+    assert.deepStrictEqual(output.rows.map(row => [row.port, row.listener?.pid]), [[3002, 123], [3002, 456], [3001, undefined], [3000, undefined]]);
+  });
+});
 
 function python(): string | undefined {
   for (const candidate of ["python3", "/opt/homebrew/bin/python3", "/usr/bin/python3"]) {

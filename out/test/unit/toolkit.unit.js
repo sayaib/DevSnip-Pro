@@ -40,6 +40,7 @@ const types_1 = require("../../toolkits/types");
 const runner_1 = require("../../toolkits/runner");
 const dev_utils_1 = require("../../toolkits/engines/dev-utils");
 const toon_1 = require("../../toolkits/engines/toon");
+const devops_utils_1 = require("../../toolkits/engines/devops-utils");
 const analytics_1 = require("../../analytics");
 const run_unit_tests_1 = require("./run-unit-tests");
 const ROOT = path.resolve(__dirname, "../../..");
@@ -48,7 +49,10 @@ const contributed = new Set(manifest.contributes.commands.map((c) => c.command))
 const store = new Map();
 const ctx = {
     storage: { get: (k, d) => (store.has(k) ? store.get(k) : d), set: async (k, v) => { store.set(k, v); } },
-    network: { isPortFree: async () => true },
+    network: {
+        inspectPorts: async (ports) => ({ checks: ports.map(port => ({ port, status: "free", listeners: [] })) }),
+        stopListener: async () => undefined
+    },
     now: () => new Date("2026-09-29T10:00:00Z")
 };
 function defaults(tool) {
@@ -86,6 +90,34 @@ async function results() {
 }
 let cached;
 const allResults = () => (cached ?? (cached = results()));
+(0, run_unit_tests_1.suite)("port search", () => {
+    (0, run_unit_tests_1.test)("validates endpoints before expanding ranges and deduplicates port input", () => {
+        assert.throws(() => (0, devops_utils_1.parsePorts)(" , "), types_1.ToolInputError);
+        assert.throws(() => (0, devops_utils_1.parsePorts)("9007199254740992-9007199254740992"), types_1.ToolInputError);
+        assert.throws(() => (0, devops_utils_1.parsePorts)("1-1001"), types_1.ToolInputError);
+        assert.deepStrictEqual((0, devops_utils_1.parsePorts)("3000, 3000-3002 65535"), [3000, 3001, 3002, 65535]);
+    });
+    (0, run_unit_tests_1.test)("shows each listener and counts each checked port once", async () => {
+        const tool = registry_1.ALL_TOOLS.find(t => t.id === "devops.network");
+        const result = await tool.run({ mode: "ports", ports: "3000-3002" }, {
+            network: {
+                inspectPorts: async (ports) => {
+                    assert.deepStrictEqual(ports, [3000, 3001, 3002]);
+                    return { checks: [
+                            { port: 3000, status: "free", listeners: [] },
+                            { port: 3001, status: "unknown", listeners: [] },
+                            { port: 3002, status: "busy", listeners: [{ pid: 123, name: "node", started: "first" }, { pid: 456, name: "python" }] }
+                        ] };
+                },
+                stopListener: async () => assert.fail("Searching should never stop a listener.")
+            }
+        });
+        assert.deepStrictEqual(result.stats?.map(stat => stat.value), ["3", "1", "1", "1"]);
+        const output = result.outputs?.[0];
+        assert.ok(output?.kind === "ports");
+        assert.deepStrictEqual(output.rows.map(row => [row.port, row.listener?.pid]), [[3002, 123], [3002, 456], [3001, undefined], [3000, undefined]]);
+    });
+});
 function python() {
     for (const candidate of ["python3", "/opt/homebrew/bin/python3", "/usr/bin/python3"]) {
         const r = (0, child_process_1.spawnSync)(candidate, ["--version"], { encoding: "utf8" });

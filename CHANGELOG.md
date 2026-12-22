@@ -1,5 +1,12 @@
 # Development Changelog of DevSnip Pro
 
+## 11.93.0 - TCP port search and process controls (2026-12-22)
+
+- See process names and PIDs in the desktop **Port & Network Toolkit**. Confirm a Stop request to terminate a listener and refresh the results.
+- Show occupied ports first, flag unverified results and keep Stop visible in narrow panels.
+- Validate port ranges before scanning and recheck process identity before sending a termination signal.
+- Fix a SQLite query that could stay pending when cancelled during worker startup.
+
 ## 11.92.0 - LLM API Tester (2026-12-11)
 
 - Rebuild the desktop **LLM API Tester** with model discovery across 14 providers, a searchable pricing and capability catalog, and manual or scheduled refresh.

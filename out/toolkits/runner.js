@@ -46,6 +46,7 @@ const activation_1 = require("../onboarding/activation");
 const RUN_TIMEOUT_MS = 90000;
 const MAX_READ_BYTES = 5 * 1024 * 1024;
 const SEARCH_EXCLUDE = "**/{node_modules,.git,dist,build,out,.next,.venv,venv,__pycache__,target,vendor,coverage}/**";
+const isPortOutput = (output) => output.kind === "ports";
 /** The panel steals focus, so remember the editor the user was last working in. */
 let lastEditor;
 function registerToolkitCommands(context) {
@@ -113,6 +114,9 @@ async function openTool(context, tool, initial) {
         platform: (0, environment_1.hostPlatform)()
     }));
     let latestRequest = 0;
+    let portRun;
+    let stopping = false;
+    let disposed = false;
     const feature = tool.command;
     const subscription = panel.webview.onDidReceiveMessage(async (message) => {
         if (!message || typeof message !== "object")
@@ -129,16 +133,23 @@ async function openTool(context, tool, initial) {
     async function handleMessage(message) {
         switch (message.type) {
             case "run": {
+                if (stopping)
+                    return;
                 const requestId = Number(message.requestId) || 0;
                 latestRequest = Math.max(latestRequest, requestId);
                 const trigger = ["run", "live", "preset", "action"].includes(message.trigger) ? message.trigger : "run";
                 const action = typeof message.action === "string" && tool.actions?.some(a => a.id === message.action) ? message.action : undefined;
                 const started = Date.now();
-                const outcome = await runTool(tool, sanitizeValues(message.values), ctx, action);
+                const values = sanitizeValues(message.values);
+                portRun = undefined;
+                const outcome = await runTool(tool, values, ctx, action);
                 const durationMs = Date.now() - started;
                 // A slower, older live run must not overwrite a newer result.
                 if (requestId < latestRequest && trigger === "live")
                     return;
+                const ports = outcome.result?.outputs?.find(isPortOutput);
+                if (ports && requestId === latestRequest)
+                    portRun = { requestId, values, output: ports };
                 (0, webview_ui_1.safePostMessage)(panel, { type: "result", requestId, durationMs, ...outcome });
                 if (action)
                     (0, webview_ui_1.safePostMessage)(panel, { type: "examples", examples: await allExamples(tool, ctx) });
@@ -146,6 +157,57 @@ async function openTool(context, tool, initial) {
                 if (outcome.outcome === "success")
                     (0, analytics_1.trackToolUsed)(feature);
                 (0, activation_1.noteToolRun)(tool.section, outcome.outcome);
+                return;
+            }
+            case "stopPortProcess": {
+                if (tool.id !== "devops.network" || !ctx.network || stopping)
+                    return;
+                const run = portRun;
+                const row = run && Number.isSafeInteger(message.row) && message.row >= 0 ? run.output.rows[message.row] : undefined;
+                const listener = row?.listener;
+                if (!run || message.requestId !== run.requestId || !row || !listener?.started) {
+                    (0, webview_ui_1.safePostMessage)(panel, { type: "portStopFinished", requestId: message.requestId, error: "Run the port search again to select a current process." });
+                    return;
+                }
+                stopping = true;
+                try {
+                    const processLabel = `${listener.name} (PID ${listener.pid})`;
+                    const detail = (0, environment_1.hostPlatform)() === "win32"
+                        ? "Windows will end this process immediately."
+                        : "A termination signal will ask the process to exit.";
+                    const confirmed = await (0, webview_ui_1.confirmAction)(`Stop ${processLabel} listening on TCP port ${row.port}?\n\n${detail} This affects the entire process and any other work it is running.`, "Stop Process");
+                    if (disposed)
+                        return;
+                    if (!confirmed) {
+                        (0, webview_ui_1.safePostMessage)(panel, { type: "portStopFinished", requestId: run.requestId });
+                        return;
+                    }
+                    const started = Date.now();
+                    let failure;
+                    try {
+                        await ctx.network.stopListener(row.port, listener);
+                    }
+                    catch (error) {
+                        failure = error instanceof Error ? error.message : String(error);
+                    }
+                    const outcome = await runTool(tool, run.values, ctx);
+                    const ports = outcome.result?.outputs?.find(isPortOutput);
+                    portRun = ports ? { ...run, output: ports } : undefined;
+                    const released = ports?.rows.some(current => current.port === row.port && current.status === "free");
+                    const feedback = failure
+                        ? { kind: "error", text: failure }
+                        : released
+                            ? { kind: "success", text: `TCP port ${row.port} is now free.` }
+                            : { kind: "info", text: `Stop requested for ${processLabel}. Refresh the results if the process is still shutting down.` };
+                    if (outcome.result)
+                        outcome.result.messages = [feedback, ...(outcome.result.messages ?? [])];
+                    else
+                        (0, webview_ui_1.safePostMessage)(panel, { type: "notice", ...feedback });
+                    (0, webview_ui_1.safePostMessage)(panel, { type: "result", requestId: run.requestId, durationMs: Date.now() - started, ...outcome });
+                }
+                finally {
+                    stopping = false;
+                }
                 return;
             }
             case "readEditor": {
@@ -198,7 +260,10 @@ async function openTool(context, tool, initial) {
             }
         }
     }
-    panel.onDidDispose(() => subscription.dispose());
+    panel.onDidDispose(() => {
+        disposed = true;
+        subscription.dispose();
+    });
 }
 exports.openTool = openTool;
 async function allExamples(tool, ctx) {

@@ -401,12 +401,13 @@ const network: ToolSpec = {
   id: "devops.network",
   command: "networkTools",
   title: "Port & Network Toolkit",
-  summary: "Check which local ports are free, look up what a port is usually used for, and calculate CIDR ranges, subnets and overlaps.",
+  summary: "Find and stop processes listening on TCP ports, look up common services, and calculate CIDR ranges and subnets.",
+  guide: "Port checks run where the VS Code extension host is running. Stopping a process can close every port it listens on.",
   keywords: ["port", "port in use", "EADDRINUSE", "cidr", "subnet", "ip range", "vpc", "localhost"],
   icon: "network",
   fields: [
-    f.select("mode", "Tool", opts(["ports", "Are these ports free?"], ["cidr", "CIDR / subnet calculator"], ["reference", "Common ports reference"])),
-    f.text("ports", "Ports", { default: "3000, 5432, 6379, 8000-8003", showIf: { field: "mode", equals: ["ports"] } }),
+    f.select("mode", "Tool", opts(["ports", "TCP port search"], ["cidr", "CIDR / subnet calculator"], ["reference", "Common ports reference"])),
+    f.text("ports", "TCP ports", { default: "3000, 5432, 6379, 8000-8003", required: true, help: "Enter ports or ranges separated by commas or spaces.", showIf: { field: "mode", equals: ["ports"] } }),
     f.text("cidr", "CIDR", { default: "10.0.0.0/16", showIf: { field: "mode", equals: ["cidr"] } }),
     f.num("subnetPrefix", "Split into /", 20, { min: 0, max: 32, showIf: { field: "mode", equals: ["cidr"] } }),
     f.text("check", "Contains IP or overlaps CIDR", { width: "narrow", placeholder: "10.0.3.7 or 10.0.128.0/17", showIf: { field: "mode", equals: ["cidr"] } })
@@ -433,15 +434,25 @@ const network: ToolSpec = {
     }
     const ports = parsePorts(str(values, "ports"));
     if (!ctx.network) throw new ToolInputError("Port checks are not available here.");
-    const rows = await Promise.all(ports.map(async p => {
-      const free = await ctx.network!.isPortFree(p);
-      return [p, free ? "free" : "IN USE", WELL_KNOWN_PORTS[p] ?? ""];
-    }));
-    const busy = rows.filter(r => r[1] !== "free");
+    const { checks, warning } = await ctx.network.inspectPorts(ports);
+    const counts = { busy: 0, free: 0, unknown: 0 };
+    const order = { busy: 0, unknown: 1, free: 2 };
+    const sorted = [...checks].sort((a, b) => order[a.status] - order[b.status] || a.port - b.port);
+    const rows = sorted.flatMap(({ port, status, listeners }) => {
+      counts[status]++;
+      const row = { port, status, service: WELL_KNOWN_PORTS[port] ?? "" };
+      return listeners.length ? listeners.map(listener => ({ ...row, listener })) : [row];
+    });
+    const stats: NonNullable<ToolResult["stats"]> = [
+      { label: "Checked", value: String(checks.length) },
+      { label: "In use", value: String(counts.busy), tone: counts.busy ? "warn" : "neutral" },
+      { label: "Free", value: String(counts.free), tone: counts.free ? "good" : "neutral" }
+    ];
+    if (counts.unknown) stats.push({ label: "Unverified", value: String(counts.unknown), tone: "warn" });
     return {
-      stats: [{ label: "Checked", value: String(rows.length) }, { label: "In use", value: String(busy.length), tone: busy.length ? "warn" : "good" }],
-      messages: busy.length ? [{ kind: "info", text: `Find the process: macOS/Linux "lsof -nP -iTCP:${busy[0][0]} -sTCP:LISTEN", Windows "netstat -ano | findstr :${busy[0][0]}".` }] : [],
-      outputs: [table("Ports on this machine", ["Port", "Status", "Usually"], rows)]
+      stats,
+      messages: warning ? [{ kind: "warning", text: warning }] : [],
+      outputs: [{ kind: "ports", title: "TCP port results", rows }]
     };
   }
 };

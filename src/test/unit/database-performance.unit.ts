@@ -221,9 +221,15 @@ suite("database performance: SQLite at scale", () => {
     const adapter = new SqliteAdapter(parseConnection(`sqlite://${file}`), true);
     await adapter.connect();
     try {
+      const startup = new RunControl();
+      const first = adapter.runQuery("SELECT 1", {}, startup);
+      const cancelled = assert.rejects(first, { code: "CANCELLED" });
+      await startup.cancel();
+      await cancelled;
+
       const control = new RunControl();
       const started = Date.now();
-      const running = adapter.runQuery("WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 2000000000) SELECT count(*) FROM n", {}, control);
+      const running = adapter.runQuery("WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 10000000) SELECT count(*) FROM n", {}, control);
       const outcome = running.then(() => "finished", (e: DbError) => e.code);
       setTimeout(() => void control.cancel(), 150);
       assert.strictEqual(await outcome, "CANCELLED");
@@ -242,7 +248,7 @@ suite("database performance: SQLite at scale", () => {
     const adapter = new SqliteAdapter(parseConnection(`sqlite://${file}`), true, "auto", 300);
     await adapter.connect();
     try {
-      const error = await adapter.runQuery("WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 2000000000) SELECT count(*) FROM n").catch((e: DbError) => e);
+      const error = await adapter.runQuery("WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 10000000) SELECT count(*) FROM n").catch((e: DbError) => e);
       assert.ok(error instanceof DbError && error.code === "TIMEOUT", String(error));
       assert.match(error.message, /longer than 0 seconds|longer than \d+ seconds/);
       assert.strictEqual((await adapter.runQuery("SELECT 1 AS one")).rows[0].one, 1);

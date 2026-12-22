@@ -227,6 +227,21 @@ th { position: sticky; top: 0; background: var(--card-bg); font-size: 11px; font
 td { overflow-wrap: anywhere; max-width: 520px; white-space: pre-wrap; }
 td.num { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
 tr:hover td { background: var(--soft); }
+.port-table th, .port-table td { padding: 8px 10px; vertical-align: middle; }
+.port-table thead th { z-index: 1; }
+.port-table tbody th { position: static; color: var(--text); text-transform: none; letter-spacing: normal; font-size: inherit; }
+.port-table tbody tr:hover th { background: var(--soft); }
+.port-table .port-number { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.port-table thead th:last-child, .port-table .port-action { right: 0; background: var(--card-bg); box-shadow: -1px 0 var(--card-line); }
+.port-table thead th:last-child { z-index: 2; }
+.port-table .port-action { position: sticky; width: 1%; white-space: nowrap; color: var(--muted); }
+.port-table tr:hover .port-action { background: color-mix(in srgb, var(--text) 6%, var(--card-bg)); }
+.port-status { display: inline-block; padding: 2px 7px; border-radius: 5px; white-space: nowrap; font-size: 11px; font-weight: 600; }
+.port-status.busy { color: var(--warnc); background: color-mix(in srgb, var(--warnc) 13%, transparent); }
+.port-status.free { color: var(--ok); background: color-mix(in srgb, var(--ok) 13%, transparent); }
+.port-status.unknown { color: var(--muted); background: var(--soft); }
+.btn.port-stop { color: var(--err); border-color: var(--card-line); min-height: 26px; }
+.btn.port-stop:hover { color: var(--err); background: color-mix(in srgb, var(--err) 13%, transparent); }
 .files { display: flex; flex-direction: column; }
 .file { border-bottom: 1px solid var(--card-line); }
 .file:last-child { border-bottom: 0; }

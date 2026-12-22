@@ -454,16 +454,22 @@ export function cidrOverlap(a: string, b: string): boolean {
 
 export function parsePorts(input: string): number[] {
   const out = new Set<number>();
+  const portNumber = (value: string): number => {
+    const port = Number(value);
+    if (!Number.isInteger(port) || port < 1 || port > 65535) throw new ToolInputError(`Port ${value} is outside 1–65535.`);
+    return port;
+  };
   for (const part of input.split(/[\s,]+/).filter(Boolean)) {
     const range = /^(\d+)-(\d+)$/.exec(part);
     if (range) {
-      const [a, b] = [Number(range[1]), Number(range[2])];
-      if (b < a || b - a > 1000) throw new ToolInputError(`Range ${part} is invalid or larger than 1000 ports.`);
+      const a = portNumber(range[1]);
+      const b = portNumber(range[2]);
+      if (b < a || b - a + 1 > 1000) throw new ToolInputError(`Range ${part} must be in ascending order and contain at most 1,000 ports.`);
       for (let p = a; p <= b; p++) out.add(p);
-    } else if (/^\d+$/.test(part)) out.add(Number(part));
+    } else if (/^\d+$/.test(part)) out.add(portNumber(part));
     else throw new ToolInputError(`"${part}" is not a port or a range like 3000-3010.`);
   }
-  for (const p of out) if (p < 1 || p > 65535) throw new ToolInputError(`Port ${p} is outside 1-65535.`);
+  if (!out.size) throw new ToolInputError("Enter a TCP port or a range such as 3000-3010.");
   return [...out];
 }
 

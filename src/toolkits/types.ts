@@ -62,10 +62,24 @@ export interface GeneratedFile {
   mode?: "create" | "append";
 }
 
+export interface PortListener {
+  pid: number;
+  name: string;
+  /** Process start time used to check that a PID still identifies the same listener. */
+  started?: string;
+}
+
+export interface PortCheck {
+  port: number;
+  status: "free" | "busy" | "unknown";
+  listeners: PortListener[];
+}
+
 export type Output =
   | { kind: "code"; title: string; language: string; content: string; fileName?: string }
   | { kind: "text"; title: string; content: string }
   | { kind: "table"; title: string; columns: string[]; rows: Array<Array<string | number>> }
+  | { kind: "ports"; title: string; rows: Array<Omit<PortCheck, "listeners"> & { service: string; listener?: PortListener }> }
   | { kind: "files"; title: string; files: GeneratedFile[] }
   | { kind: "chart"; title: string; xLabel: string; yLabel: string; series: Array<{ name: string; points: Array<[number, number]> }> }
   /** Collapsible explorer for parsed JSON; children render on demand, so large values stay fast. */
@@ -97,7 +111,8 @@ export interface ToolContext {
     set(key: string, value: unknown): Promise<void>;
   };
   network?: {
-    isPortFree(port: number, host?: string): Promise<boolean>;
+    inspectPorts(ports: number[]): Promise<{ checks: PortCheck[]; warning?: string }>;
+    stopListener(port: number, listener: PortListener): Promise<void>;
   };
   /** Files the user picks, for inputs too large to paste (both ask the user; undefined when cancelled). */
   files?: {
