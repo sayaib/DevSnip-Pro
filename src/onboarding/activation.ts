@@ -48,6 +48,18 @@ const GUIDE: Array<Omit<GuideStep, "done">> = [
 /** Highlights per release, newest first. Shown once to users who updated past them. */
 export const RELEASE_HIGHLIGHTS: Array<{ version: string; items: Array<{ title: string; command?: string }> }> = [
   {
+    version: "11.95.3",
+    items: [
+      { title: "Open Shared Workspace below Database and share files up to 300 MiB", command: "sharedWorkspace" }
+    ]
+  },
+  {
+    version: "11.95.2",
+    items: [
+      { title: "Join a Shared Workspace with a password or workspace ID and password", command: "sharedWorkspace" }
+    ]
+  },
+  {
     version: "11.93.0",
     items: [
       { title: "Find and stop processes using TCP ports in the desktop Port & Network Toolkit", command: "networkTools" }

@@ -247,6 +247,7 @@ Seventeen themes restyle every DevSnip Pro panel at once from the **Theme** sele
 - **Encoders & Converters** — Encode / Decode, Timestamp Converter, UUID & ID Generator, JSON to Types, Data Converter
 - **Database** — Database Client, SQL Formatter & Linter, SQL Query Helper, Database Connection Strings, SQL → MongoDB
 - **Spreadsheets & CSV** — CSV / TSV Viewer, Excel Viewer (.xlsx)
+- **Shared Workspace** — Create a workspace and share its password to collaborate on files, snippets and chat. [Set up the desktop extension and relay](https://github.com/sayaib/DevSnip-Pro/blob/main/docs/SHARED_WORKSPACE.md).
 - **Testing & Debugging** — Insert Debug Log, Clean Debug Logs, Run & Debug Configurations, Build Error Explainer, Log Analyzer & Formatter, Mock Data Generator, JSON Schema Validator, Port & Network Toolkit
 - **Git & Version Control** — Git Command Recipes, .gitignore Generator, Semver & App Versions
 - **DevOps & Cloud** — Dockerfile, Docker Compose, docker run → Compose, CI Pipeline, .env Checker, Kubernetes & Helm, Cloud Deploy Workflow, Cron Expression Helper, Nginx, Health Check Endpoints, Terraform, PM2, Observability Starter

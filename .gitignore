@@ -7,3 +7,5 @@ feedback.config.json
 .env.posthog
 
 .vscode-test-web/
+
+workspace.sqlite*

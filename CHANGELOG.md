@@ -1,5 +1,18 @@
 # Development Changelog of DevSnip Pro
 
+## 11.95.3 - Shared Workspace updates (2026-12-22)
+
+- Open Shared Workspace directly below Database and follow the short guide to invite teammates or join.
+- Transfer files up to 300 MiB with progress, cancellation and recovery after brief disconnects. Update the relay and both clients for large files.
+- Keep chat and snippet drafts independent, warn before closing with unsaved edits and recover from invalid saved sessions.
+
+## 11.95.2 - Shared Workspace (2026-12-22)
+
+- Create an encrypted workspace on your Wi-Fi with one click. Teammates can join with the generated password alone or enter the workspace ID as well. Team builds can use a shared relay across networks.
+- Share files and folders, edit UTF-8 text, send messages and code snippets, and see recent activity and nearby teammates.
+- Cancel LAN discovery immediately and restore existing sessions after temporary connection limits.
+- Detect conflicting saves, reconnect after interruptions and skip unchanged files when sharing a folder again.
+
 ## 11.93.0 - TCP port search and process controls (2026-12-22)
 
 - See process names and PIDs in the desktop **Port & Network Toolkit**. Confirm a Stop request to terminate a listener and refresh the results.

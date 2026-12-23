@@ -907,6 +907,15 @@ ${(0, profile_style_1.profileCss)({ medal: [".medal"], banner: [".rank"], base: 
 .group:hover .children-inner::before, .group.current .children-inner::before { opacity: .85; }
 .tool { padding-left: calc(var(--cat-icon-x) + var(--icon) + 4px); }
 .flat .tool { padding-left: var(--s2); }
+.tool.workspace-link {
+  margin-block: 2px; padding-inline: var(--cat-icon-x) 6px;
+  gap: 6px; font-weight: 600; font-size: 12.5px;
+}
+.tool.workspace-link > .tool-icon { color: var(--cat); opacity: 1; }
+.workspace-link .meta {
+  padding: 0 6px; border-radius: 8px; font-size: 10px; line-height: 16px;
+  background: var(--vscode-badge-background); color: var(--vscode-badge-foreground);
+}
 .tool > .tool-icon { flex: none; color: var(--vscode-icon-foreground, var(--fg)); opacity: .78; transition: opacity .08s ease; }
 .tool:hover > .tool-icon { opacity: 1; }
 .tool .label { color: var(--fg); }

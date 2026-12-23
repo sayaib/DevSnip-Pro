@@ -32,6 +32,12 @@
   const toolIndex = new Map();
   data.groups.forEach(group => group.tools.forEach(tool => toolIndex.set(tool.command, { tool, group })));
 
+  const workspace = toolIndex.get("sayaib.hue-console.sharedWorkspace");
+  if (workspace) {
+    workspace.group.tools = workspace.group.tools.filter(tool => tool !== workspace.tool);
+    workspace.group = { name: "Shared Workspace", colorVar: "--vscode-terminal-ansiBrightCyan" };
+  }
+
   // Only one category is open at a time; older saved state may list several, so keep the most recent.
   const expanded = new Set(data.expanded.slice(-1));
   let favorites = data.favorites.filter(command => toolIndex.has(command));
@@ -478,9 +484,17 @@
         if (filter.kind === "category" && group.name !== filter.category) return;
         const groupMatched = Boolean(term) && group.name.toLowerCase().includes(term);
         const tools = term && !groupMatched ? group.tools.filter(tool => toolMatches(tool, term)) : group.tools;
-        if (term && !tools.length) return;
-        shown += tools.length;
-        tree.appendChild(groupBlock(group, index, tools, term, groupMatched));
+        if (tools.length) {
+          shown += tools.length;
+          tree.appendChild(groupBlock(group, index, tools, term, groupMatched));
+        }
+        if (group.name === "Database" && filter.kind !== "category" && workspace && matchesTerm(workspace, term)) {
+          const row = toolRow(workspace.tool, workspace.group, { level: 1, section: "main", term });
+          row.classList.add("workspace-link", "has-meta");
+          row.appendChild(el("span", "meta", "NEW"));
+          tree.appendChild(row);
+          shown++;
+        }
       });
     }
 

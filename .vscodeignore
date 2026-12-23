@@ -23,6 +23,7 @@ vsc-extension-quickstart.md
 .gitignore
 .tsbuildinfo
 scripts/**
+!scripts/workspace-server.cjs
 supabase/**
 docs/**
 .env.posthog*
@@ -75,3 +76,6 @@ SECURITY.md
 
 # TypeScript intermediate browser modules; only out/browser/extension.js is loaded.
 out/web/**
+
+workspace.sqlite*
+devsnip-workspace-relay-*.zip

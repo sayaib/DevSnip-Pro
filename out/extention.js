@@ -132,6 +132,7 @@ function activate(context) {
                 (await Promise.resolve().then(() => __importStar(require("./commands/dependencyManager")))).registerDependencyManagerCommand(context);
             })],
         ["tool hubs", () => (0, hubCommands_1.registerHubCommands)(context)],
+        ["shared workspace", () => context.subscriptions.push((0, command_registry_1.registerTrackedCommand)(command_registry_1.COMMAND_PREFIX + "sharedWorkspace", async () => (await Promise.resolve().then(() => __importStar(require("./shared/panel")))).openShared(context)))],
         ["toolkit tools", () => (0, runner_1.registerToolkitCommands)(context)],
         ["security tools", () => (0, command_registry_1.registerLazyCommands)(context.subscriptions, SECURITY_COMMANDS, async () => {
                 (await Promise.resolve().then(() => __importStar(require("./commands/securityTools")))).registerSecurityToolsCommands(context);

@@ -161,6 +161,7 @@ exports.FULL_NAV = [
             e("cronHelper", "Cron Expression Helper", "calendar", "Explain a cron schedule and list its next runs, for crontab, Actions and Kubernetes.", { tool: "dev.cron", category: "Runtime & configuration" }),
             e("nginxConfig", "Nginx Config", "settings-gear", "Reverse proxy, SPA, static or load-balancer configs with HTTPS and headers.", { tool: "devops.nginx", category: "Runtime & configuration" }),
             e("pm2Config", "PM2 Ecosystem", "server-process", "ecosystem.config.js with cluster mode, memory limits and restarts.", { tool: "devops.pm2", category: "Runtime & configuration" }),
+            e("sharedWorkspace", "Shared Workspace", "organization", "Share project files, messages and snippets with teammates.", { hubIcon: "network", category: "Runtime & configuration", keywords: ["team", "collaboration", "lan", "sync"] }),
             e("networkTools", "Port & Network Toolkit", "radio-tower", "Find and stop processes using TCP ports, look up services and calculate subnets.", { tool: "devops.network", category: "Runtime & configuration" }),
             e("healthCheckGenerator", "Health Check Endpoints", "heart", "Liveness and readiness endpoints with matching Docker and Kubernetes probes.", { tool: "devops.health", category: "Health & observability" }),
             e("observabilityStarter", "Observability Starter", "graph-line", "OpenTelemetry tracing, structured logs and a local Jaeger.", { tool: "devops.observability", category: "Health & observability" })

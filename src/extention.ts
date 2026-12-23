@@ -9,7 +9,7 @@ import { registerCodeDiffCommand } from "./diff/command";
 import { registerEcosystemCommand } from "./ecosystem/command";
 import { initThemes, registerThemeCommand, setThemeAccess } from "./theme/service";
 import { registerMilestoneTrackerCommand, setTreeRefreshCallback, setMilestoneContext, autoRecordToolUsage, redeemPoints, refundPoints, getPointsBalance, recordDiscovery, Discovery, getUserStats, themeLockFor, buyReward, grantKeptTheme } from "./commands/milestoneTracker";
-import { registerLazyCommands, setCommandObserver, setUsageRecorder } from "./utils/command-registry";
+import { COMMAND_PREFIX, registerTrackedCommand, registerLazyCommands, setCommandObserver, setUsageRecorder } from "./utils/command-registry";
 import { classifyInstall, initAnalytics, shutdownAnalytics, snapshotInstall, trackCommand } from "./analytics";
 import { initActivation, noteCommand } from "./onboarding/activation";
 import { registerOnboardingCommands } from "./onboarding/commands";
@@ -113,6 +113,7 @@ export function activate(context: vscode.ExtensionContext) {
       (await import("./commands/dependencyManager")).registerDependencyManagerCommand(context);
     })],
     ["tool hubs", () => registerHubCommands(context)],
+    ["shared workspace", () => context.subscriptions.push(registerTrackedCommand(COMMAND_PREFIX + "sharedWorkspace", async () => (await import("./shared/panel")).openShared(context)))],
     ["toolkit tools", () => registerToolkitCommands(context)],
     ["security tools", () => registerLazyCommands(context.subscriptions, SECURITY_COMMANDS, async () => {
       (await import("./commands/securityTools")).registerSecurityToolsCommands(context);
